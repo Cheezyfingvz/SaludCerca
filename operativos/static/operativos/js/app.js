@@ -853,10 +853,13 @@
     if (!container) return null;
 
     state.leafletMap = window.L.map(container, { zoomControl: true }).setView([-33.4489, -70.6693], 11);
-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(state.leafletMap);
+    window.L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Tiles &copy; Esri &mdash; World Street Map',
+        maxZoom: 19,
+      }
+    ).addTo(state.leafletMap);
     state.leafletLayer = window.L.layerGroup().addTo(state.leafletMap);
     return state.leafletMap;
   }
