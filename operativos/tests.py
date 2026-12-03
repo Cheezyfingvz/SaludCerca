@@ -5,6 +5,7 @@ import os
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from django.urls import reverse
 import requests
 from rest_framework import status
@@ -420,3 +421,21 @@ class OperativoApiTests(APITestCase):
         self.assertEqual(resp_tipo.status_code, status.HTTP_200_OK)
         self.assertEqual(resp_tipo.data['count'], 1)
         self.assertEqual(resp_tipo.data['results'][0]['tipo'], Operativo.TIPO_BANCO_INSUMOS)
+
+
+@override_settings(
+    STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }
+)
+class FrontendViewTests(APITestCase):
+    """Verifica que la interfaz web en la raíz se renderice correctamente."""
+
+    def test_frontend_root_retorna_200_y_carga_activos(self):
+        response = self.client.get(reverse('frontend'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, 'SaludCerca')
+        self.assertContains(response, 'operativos/js/app.js')
+        self.assertContains(response, 'operativos/css/styles.css')
+

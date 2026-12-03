@@ -74,6 +74,7 @@ python manage.py runserver
 
 | Método | Ruta | Autenticación | Headers | Descripción |
 | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/` | Pública (`AllowAny`) | — | Interfaz web SPA (Tailwind CSS + JWT) conectada directamente a la API REST. |
 | `GET` | `/api/health/` | Pública (`AllowAny`) | — | Verifica que el servicio está operativo (`{"status": "ok"}`). |
 | `POST` | `/api/auth/register/` | Pública (`AllowAny`) | `Content-Type: application/json` | Registra un usuario nuevo sin exponer la contraseña. |
 | `POST` | `/api/auth/login/` | Pública (`AllowAny`) | `Content-Type: application/json` | Devuelve pares de tokens JWT (`access` y `refresh`). |
