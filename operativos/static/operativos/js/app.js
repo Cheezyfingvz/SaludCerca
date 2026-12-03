@@ -853,8 +853,8 @@
     if (!container) return null;
 
     state.leafletMap = window.L.map(container, { zoomControl: true }).setView([-33.4489, -70.6693], 11);
-    window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(state.leafletMap);
     state.leafletLayer = window.L.layerGroup().addTo(state.leafletMap);
@@ -897,7 +897,10 @@
           </div>
         </div>
       `;
-      marker.bindPopup(popupHtml);
+      marker.bindPopup(popupHtml, {
+        autoPanPaddingTopLeft: [30, 60],
+        autoPanPaddingBottomRight: [30, 30],
+      });
       marker.on('click', () => {
         state.selectedMapId = op.id;
         renderMapView();
