@@ -1299,6 +1299,20 @@
         ['modal-form-backdrop', 'modal-detail-backdrop', 'modal-delete-backdrop'].forEach(closeModal);
       }
     });
+
+    // Mini ambulancia flotante: impulso sutil y scroll suave arriba
+    const ambulanceBtn = document.getElementById('btn-mini-ambulance');
+    if (ambulanceBtn) {
+      ambulanceBtn.addEventListener('click', () => {
+        const badge = ambulanceBtn.querySelector('.ambulance-badge');
+        if (badge) {
+          badge.classList.remove('ambulance-boost');
+          void badge.offsetWidth;
+          badge.classList.add('ambulance-boost');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
   }
 
   /* -------------------- Arranque -------------------- */
