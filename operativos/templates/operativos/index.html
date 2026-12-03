@@ -48,10 +48,6 @@
   <!-- Lucide Icons -->
   <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 
-  <!-- Leaflet (Mapa interactivo multi-pin sin API Key) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
   <!-- Estilos complementarios servidos con WhiteNoise -->
   <link rel="stylesheet" href="{% static 'operativos/css/styles.css' %}" />
 </head>
@@ -382,7 +378,7 @@
       <!-- Grilla de Tarjetas -->
       <div id="operativos-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
 
-      <!-- Vista Mapa Visual (Google Maps + Mapa Interactivo Multi-pin) -->
+      <!-- Vista Mapa Visual (Google Maps) -->
       <div id="operativos-map-view" class="hidden bg-white rounded-3xl border border-slate-200/90 shadow-soft overflow-hidden">
         <!-- Encabezado del Mapa -->
         <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -391,37 +387,23 @@
               <i data-lucide="map-pinned" class="w-5 h-5"></i>
             </div>
             <div>
-              <h2 class="font-display font-bold text-sm sm:text-base text-slate-900">Mapa visual de operativos</h2>
-              <p id="map-view-subtitle" class="text-xs text-slate-500">Selecciona un operativo para ubicarlo en Google Maps o explora todos los pines.</p>
+              <h2 class="font-display font-bold text-sm sm:text-base text-slate-900">Mapa visual · Google Maps</h2>
+              <p id="map-view-subtitle" class="text-xs text-slate-500">Selecciona un operativo de la lista para ver su ubicación en Google Maps.</p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- Sub-selector: Google Maps vs Todos los pines -->
-            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/70" role="group" aria-label="Tipo de mapa">
-              <button type="button" id="btn-map-engine-gmaps" data-map-engine="gmaps" class="map-engine-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
-                <i data-lucide="navigation" class="w-3.5 h-3.5 text-brand-600"></i>
-                <span>Google Maps</span>
-              </button>
-              <button type="button" id="btn-map-engine-leaflet" data-map-engine="leaflet" class="map-engine-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
-                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                <span>Todos los pines</span>
-              </button>
-            </div>
-
-            <button type="button" id="btn-back-to-cards" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/70 transition">
-              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-              <span>Ver tarjetas</span>
-            </button>
-          </div>
+          <button type="button" id="btn-back-to-cards" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/70 transition self-start sm:self-auto">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Ver tarjetas</span>
+          </button>
         </div>
 
-        <!-- Cuerpo del Mapa: Sidebar + Lienzo -->
+        <!-- Cuerpo del Mapa: Sidebar + Google Maps -->
         <div class="grid grid-cols-1 lg:grid-cols-12">
           <!-- Lista lateral de operativos -->
           <aside class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-100 bg-slate-50/50 max-h-[340px] lg:max-h-[540px] overflow-y-auto p-3 space-y-2" id="map-sidebar-list"></aside>
 
-          <!-- Contenedor visual del mapa -->
+          <!-- Contenedor visual de Google Maps -->
           <div class="lg:col-span-8 flex flex-col">
             <!-- Barra del operativo seleccionado -->
             <div id="map-selected-bar" class="px-5 py-3 bg-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
@@ -436,11 +418,6 @@
                 referrerpolicy="no-referrer-when-downgrade"
                 allowfullscreen
               ></iframe>
-            </div>
-
-            <!-- Leaflet mapa multi-pin interactivo -->
-            <div id="map-leaflet-container" class="hidden relative w-full h-[380px] sm:h-[460px] bg-slate-100">
-              <div id="leaflet-map" class="w-full h-full z-10"></div>
             </div>
           </div>
         </div>

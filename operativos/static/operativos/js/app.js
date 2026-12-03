@@ -8,26 +8,6 @@
 
   const AUTH_STORAGE_KEY = 'saludcerca_auth_v1';
 
-  /* Coordenadas referenciales de comunas chilenas para respaldo visual en Leaflet sin API Key */
-  const COMUNA_COORDS = {
-    cerrillos: [-33.4975, -70.7136],
-    maipu: [-33.5106, -70.7573],
-    santiago: [-33.4489, -70.6693],
-    providencia: [-33.4314, -70.6093],
-    'puente alto': [-33.6117, -70.5758],
-    'las condes': [-33.4167, -70.5833],
-    nunoa: [-33.4569, -70.6036],
-    'la florida': [-33.5228, -70.5985],
-    'estacion central': [-33.4619, -70.7031],
-    'san bernardo': [-33.5922, -70.6996],
-    pudahuel: [-33.4417, -70.7503],
-    recoleta: [-33.4063, -70.6403],
-    independencia: [-33.4158, -70.6656],
-    valparaiso: [-33.0472, -71.6127],
-    'vina del mar': [-33.0153, -71.5500],
-    concepcion: [-36.8201, -73.0444],
-  };
-
   const state = {
     auth: loadAuth(),
     operativos: [],
@@ -39,12 +19,8 @@
       comuna: '',
       tipo: '',
     },
-    viewMode: 'cards',      // 'cards' | 'map'
-    mapEngine: 'gmaps',     // 'gmaps' | 'leaflet'
+    viewMode: 'cards', // 'cards' | 'map'
     selectedMapId: null,
-    leafletMap: null,
-    leafletLayer: null,
-    leafletMarkers: new Map(),
     editingOperativo: null,
     deletingOperativo: null,
     searchDebounce: null,
@@ -127,14 +103,6 @@
     return `${Math.round(m)} m`;
   }
 
-  function normalizeText(value) {
-    return String(value || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
-  }
-
   function hasExactCoords(op) {
     return (
       op &&
@@ -145,17 +113,6 @@
       Number.isFinite(Number(op.latitud)) &&
       Number.isFinite(Number(op.longitud))
     );
-  }
-
-  function getVisualCoords(op) {
-    if (hasExactCoords(op)) {
-      return { lat: Number(op.latitud), lng: Number(op.longitud), exact: true };
-    }
-    const key = normalizeText(op?.comuna);
-    const fallback = COMUNA_COORDS[key] || [-33.4489, -70.6693];
-    // Desplazamiento mínimo determinístico por ID para no superponer pines en la misma comuna
-    const jitter = ((Number(op?.id || 1) % 7) - 3) * 0.0022;
-    return { lat: fallback[0] + jitter, lng: fallback[1] + jitter, exact: false };
   }
 
   function getGoogleMapsQuery(op) {
@@ -688,7 +645,7 @@
     document.getElementById('btn-next-page').disabled = !state.nextUrl;
   }
 
-  /* -------------------- Vista Mapa (Google Maps + Leaflet Multi-Pin) -------------------- */
+  /* -------------------- Vista Mapa (Google Maps) -------------------- */
 
   function syncViewModeUi() {
     const grid = document.getElementById('operativos-grid');
@@ -712,47 +669,10 @@
     const showMap = state.viewMode === 'map';
     grid.classList.toggle('hidden', showMap);
     mapView.classList.toggle('hidden', !showMap);
-
-    if (showMap) {
-      syncMapEngineUi();
-      if (state.mapEngine === 'leaflet' && state.leafletMap) {
-        setTimeout(() => state.leafletMap.invalidateSize(), 120);
-      }
-    }
   }
 
-  function syncMapEngineUi() {
-    const gmapsBox = document.getElementById('map-gmaps-container');
-    const leafletBox = document.getElementById('map-leaflet-container');
-    const isGmaps = state.mapEngine === 'gmaps';
-
-    document.querySelectorAll('.map-engine-btn').forEach((btn) => {
-      const engine = btn.getAttribute('data-map-engine');
-      const active = engine === state.mapEngine;
-      btn.className = active
-        ? 'map-engine-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm'
-        : 'map-engine-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
-    });
-
-    gmapsBox.classList.toggle('hidden', !isGmaps);
-    leafletBox.classList.toggle('hidden', isGmaps);
-
-    if (!isGmaps) {
-      renderLeafletMarkers();
-      setTimeout(() => {
-        if (state.leafletMap) {
-          state.leafletMap.invalidateSize();
-          focusLeafletMarker(state.selectedMapId);
-        }
-      }, 120);
-    }
-  }
-
-  function setViewMode(mode, focusOperativoId = null, preferredEngine = null) {
+  function setViewMode(mode, focusOperativoId = null) {
     state.viewMode = mode;
-    if (preferredEngine) {
-      state.mapEngine = preferredEngine;
-    }
     if (focusOperativoId !== null) {
       state.selectedMapId = focusOperativoId;
     } else if (!state.selectedMapId && state.operativos.length) {
@@ -839,92 +759,7 @@
       iframe.setAttribute('src', embedUrl);
     }
 
-    if (state.viewMode === 'map' && state.mapEngine === 'leaflet') {
-      renderLeafletMarkers();
-      focusLeafletMarker(selected.id);
-    }
-
     refreshIcons();
-  }
-
-  function ensureLeafletMap() {
-    if (state.leafletMap || typeof window.L === 'undefined') return state.leafletMap;
-    const container = document.getElementById('leaflet-map');
-    if (!container) return null;
-
-    state.leafletMap = window.L.map(container, { zoomControl: true }).setView([-33.4489, -70.6693], 11);
-    window.L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      {
-        attribution: 'Tiles &copy; Esri &mdash; World Street Map',
-        maxZoom: 19,
-      }
-    ).addTo(state.leafletMap);
-    state.leafletLayer = window.L.layerGroup().addTo(state.leafletMap);
-    return state.leafletMap;
-  }
-
-  function renderLeafletMarkers() {
-    const map = ensureLeafletMap();
-    if (!map || !state.leafletLayer) return;
-
-    state.leafletLayer.clearLayers();
-    state.leafletMarkers.clear();
-
-    const bounds = [];
-
-    state.operativos.forEach((op) => {
-      const coords = getVisualCoords(op);
-      const isPreventivo = op.tipo === 'Operativo Preventivo';
-      const icon = window.L.divIcon({
-        className: 'custom-map-pin',
-        html: `<div class="pin-dot ${isPreventivo ? 'pin-preventivo' : 'pin-banco'}"><div class="pin-dot-inner"></div></div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 28],
-        popupAnchor: [0, -28],
-      });
-
-      const marker = window.L.marker([coords.lat, coords.lng], { icon });
-      const popupHtml = `
-        <div class="space-y-1.5 min-w-[200px]">
-          <p class="text-[11px] font-bold uppercase tracking-wide ${isPreventivo ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(op.tipo)}</p>
-          <p class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(op.titulo)}</p>
-          <p class="text-xs text-slate-600">${escapeHtml(op.direccion)}, ${escapeHtml(op.comuna)}</p>
-          ${
-            coords.exact
-              ? ''
-              : '<p class="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">Ubicación referencial por comuna</p>'
-          }
-          <div class="pt-1 flex items-center gap-2">
-            <a href="${getGoogleMapsExternalUrl(op)}" target="_blank" rel="noopener" class="text-xs font-semibold text-teal-700 underline">Abrir en Google Maps</a>
-          </div>
-        </div>
-      `;
-      marker.bindPopup(popupHtml, {
-        autoPanPaddingTopLeft: [30, 60],
-        autoPanPaddingBottomRight: [30, 30],
-      });
-      marker.on('click', () => {
-        state.selectedMapId = op.id;
-        renderMapView();
-      });
-      marker.addTo(state.leafletLayer);
-      state.leafletMarkers.set(op.id, { marker, coords });
-      bounds.push([coords.lat, coords.lng]);
-    });
-
-    if (bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
-    } else if (bounds.length === 1) {
-      map.setView(bounds[0], 14);
-    }
-  }
-
-  function focusLeafletMarker(id) {
-    if (!state.leafletMap || !state.leafletMarkers.has(id)) return;
-    const { marker, coords } = state.leafletMarkers.get(id);
-    state.leafletMap.setView([coords.lat, coords.lng], 14, { animate: true });
-    marker.openPopup();
   }
 
   /* -------------------- Modales: Crear / Editar / Detalle / Eliminar -------------------- */
@@ -1375,14 +1210,6 @@
       setViewMode('cards');
     });
 
-    // Sub-selector Google Maps <-> Todos los pines (Leaflet)
-    document.querySelectorAll('.map-engine-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.mapEngine = btn.getAttribute('data-map-engine');
-        syncMapEngineUi();
-      });
-    });
-
     // Selección desde la lista lateral del mapa
     document.getElementById('map-sidebar-list').addEventListener('click', (event) => {
       const btn = event.target.closest('button[data-map-select]');
@@ -1415,7 +1242,7 @@
       if (!op) return;
 
       if (action === 'detail') openDetailModal(op);
-      if (action === 'map') setViewMode('map', op.id, 'gmaps');
+      if (action === 'map') setViewMode('map', op.id);
       if (action === 'edit') openEditModal(op);
       if (action === 'delete') openDeleteModal(op);
     });
