@@ -24,6 +24,8 @@
     editingOperativo: null,
     deletingOperativo: null,
     searchDebounce: null,
+    fetchController: null,
+    hasLoadedOnce: false,
   };
 
   /* -------------------- Utilidades -------------------- */
@@ -300,6 +302,10 @@
 
     formLogin.classList.toggle('hidden', !isLogin);
     formRegister.classList.toggle('hidden', isLogin);
+    const activeForm = isLogin ? formLogin : formRegister;
+    activeForm.classList.remove('view-enter');
+    void activeForm.offsetWidth;
+    activeForm.classList.add('view-enter');
   }
 
   function showAuthError(msg) {
@@ -409,18 +415,31 @@
   async function loadOperativos() {
     if (!state.auth) return;
 
+    if (state.fetchController) {
+      state.fetchController.abort();
+    }
+    state.fetchController = new AbortController();
+    const { signal } = state.fetchController;
+
     const grid = document.getElementById('operativos-grid');
+    const mapView = document.getElementById('operativos-map-view');
     const loading = document.getElementById('grid-loading');
     const empty = document.getElementById('grid-empty');
     const pagination = document.getElementById('pagination-bar');
 
-    grid.innerHTML = '';
-    empty.classList.add('hidden');
-    pagination.classList.add('hidden');
-    loading.classList.remove('hidden');
+    const isInitialLoad = !state.hasLoadedOnce;
+    if (isInitialLoad) {
+      grid.innerHTML = '';
+      empty.classList.add('hidden');
+      pagination.classList.add('hidden');
+      loading.classList.remove('hidden');
+    } else {
+      grid.classList.add('is-filtering');
+      mapView.classList.add('is-filtering');
+    }
 
     try {
-      const resp = await apiFetch(buildOperativosUrl());
+      const resp = await apiFetch(buildOperativosUrl(), { signal });
       if (!resp.ok) {
         const errData = await resp.json().catch(() => ({}));
         throw new Error(extractDrfErrors(errData));
@@ -431,6 +450,7 @@
       state.count = Number(data.count || 0);
       state.nextUrl = data.next || null;
       state.prevUrl = data.previous || null;
+      state.hasLoadedOnce = true;
 
       updateStats();
       if (state.operativos.length && !state.operativos.some((op) => op.id === state.selectedMapId)) {
@@ -441,9 +461,12 @@
       syncViewModeUi();
       renderPagination();
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       showToast(err.message || 'No se pudieron cargar los operativos.', 'error');
     } finally {
       loading.classList.add('hidden');
+      grid.classList.remove('is-filtering');
+      mapView.classList.remove('is-filtering');
     }
   }
 
@@ -739,7 +762,7 @@
           : 'bg-white/70 border-slate-200/80 hover:bg-white hover:border-brand-300';
 
         return `
-          <button type="button" data-map-select="${op.id}" class="w-full text-left p-3 rounded-2xl border transition ${activeClasses}">
+          <button type="button" data-map-select="${op.id}" class="map-sidebar-item w-full text-left p-3 rounded-2xl border ${activeClasses}">
             <div class="flex items-start gap-2.5">
               <span class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0 mt-1.5"></span>
               <div class="min-w-0 flex-1 space-y-1">
@@ -780,6 +803,8 @@
 
     const embedUrl = getGoogleMapsEmbedUrl(selected);
     if (iframe.getAttribute('src') !== embedUrl) {
+      iframe.classList.add('iframe-loading');
+      iframe.onload = () => iframe.classList.remove('iframe-loading');
       iframe.setAttribute('src', embedUrl);
     }
 
@@ -1168,6 +1193,7 @@
       saveAuth(null);
       state.operativos = [];
       state.page = 1;
+      state.hasLoadedOnce = false;
       showToast('Sesión cerrada correctamente.', 'info');
       renderSessionState();
     });

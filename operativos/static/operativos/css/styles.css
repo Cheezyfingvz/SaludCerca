@@ -131,14 +131,56 @@ html {
 }
 
 /* ---------- Tarjetas y KPIs con micro-interacciones ---------- */
+#operativos-grid,
+#operativos-map-view {
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.is-filtering {
+  opacity: 0.52;
+  transform: scale(0.996);
+  pointer-events: none;
+}
+
 .operativo-card {
   opacity: 0;
-  transform: translateY(14px);
-  animation: cardReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--i, 0) * 45ms);
+  transform: translateY(8px);
+  animation: cardReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 28ms);
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.24s ease;
+}
+
+/* Transiciones ultra suaves para filtros, chips, pestañas y botones */
+.tipo-pill,
+.view-mode-btn,
+.comuna-chip,
+.auth-tab,
+.map-sidebar-item {
+  transition: background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.2s ease,
+              border-color 0.24s ease,
+              box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.tipo-pill:active,
+.view-mode-btn:active,
+.comuna-chip:active,
+.auth-tab:active,
+.map-sidebar-item:active {
+  transform: scale(0.97);
+}
+
+#map-gmaps-iframe {
+  transition: opacity 0.28s ease;
+}
+
+.iframe-loading {
+  opacity: 0.35;
 }
 
 .operativo-card:hover {
@@ -239,7 +281,7 @@ html {
 @keyframes cardReveal {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
