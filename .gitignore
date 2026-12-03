@@ -1,0 +1,26 @@
+# Entornos virtuales
+.venv/
+venv/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Django / Base de datos local
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+
+# Variables de entorno locales
+.env
+
+# Entregables / IDE
+*.zip
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
