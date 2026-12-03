@@ -1,0 +1,25 @@
+databases:
+  - name: saludcerca-db
+    plan: free
+
+services:
+  - type: web
+    name: saludcerca-api
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn saludcerca_project.wsgi:application"
+    healthCheckPath: /api/health/
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: saludcerca-db
+          property: connectionString
