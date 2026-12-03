@@ -245,7 +245,7 @@
       const resp = await fetch('/api/health/');
       const data = await resp.json();
       if (resp.ok && data.status === 'ok') {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 text-emerald-500 health-ping';
         text.textContent = 'API en línea';
         return;
       }
@@ -447,13 +447,32 @@
     }
   }
 
+  function animateCounter(el, target) {
+    if (!el) return;
+    const end = Number(target) || 0;
+    const start = Number(el.textContent) || 0;
+    if (start === end) {
+      el.textContent = String(end);
+      return;
+    }
+    const duration = 380;
+    const startTime = performance.now();
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = String(Math.round(start + (end - start) * eased));
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function updateStats() {
     const preventivos = state.operativos.filter((op) => op.tipo === 'Operativo Preventivo').length;
     const bancos = state.operativos.filter((op) => op.tipo === 'Banco de Insumos').length;
 
-    document.getElementById('stat-total').textContent = String(state.count);
-    document.getElementById('stat-preventivos').textContent = String(preventivos);
-    document.getElementById('stat-bancos').textContent = String(bancos);
+    animateCounter(document.getElementById('stat-total'), state.count);
+    animateCounter(document.getElementById('stat-preventivos'), preventivos);
+    animateCounter(document.getElementById('stat-bancos'), bancos);
   }
 
   function renderCentrosMiniList(op) {
@@ -531,7 +550,7 @@
     const currentUser = state.auth?.username || '';
 
     grid.innerHTML = state.operativos
-      .map((op) => {
+      .map((op, index) => {
         const isPreventivo = op.tipo === 'Operativo Preventivo';
         const isOwner = op.organizador === currentUser;
         const accentTop = isPreventivo
@@ -555,7 +574,7 @@
         const unidad = isPreventivo ? 'cupos' : 'unidades';
 
         return `
-          <article class="operativo-card bg-white rounded-2xl border border-slate-200/90 shadow-soft flex flex-col overflow-hidden">
+          <article style="--i:${index}" class="operativo-card bg-white rounded-2xl border border-slate-200/90 shadow-soft flex flex-col overflow-hidden">
             <div class="h-1.5 w-full bg-gradient-to-r ${accentTop}"></div>
 
             <div class="p-5 flex-1 flex flex-col gap-4">
@@ -669,6 +688,11 @@
     const showMap = state.viewMode === 'map';
     grid.classList.toggle('hidden', showMap);
     mapView.classList.toggle('hidden', !showMap);
+    if (showMap) {
+      mapView.classList.remove('view-enter');
+      void mapView.offsetWidth;
+      mapView.classList.add('view-enter');
+    }
   }
 
   function setViewMode(mode, focusOperativoId = null) {
@@ -1197,7 +1221,15 @@
       loadOperativos();
     });
 
-    document.getElementById('btn-refresh').addEventListener('click', () => loadOperativos());
+    document.getElementById('btn-refresh').addEventListener('click', (event) => {
+      const icon = event.currentTarget.querySelector('svg, i');
+      if (icon) {
+        icon.classList.remove('spin-once');
+        void icon.offsetWidth;
+        icon.classList.add('spin-once');
+      }
+      loadOperativos();
+    });
 
     // Cambio de vista Tarjetas <-> Mapa
     document.querySelectorAll('.view-mode-btn').forEach((btn) => {

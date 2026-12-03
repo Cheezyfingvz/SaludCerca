@@ -1,38 +1,209 @@
-/* Estilos complementarios de SaludCerca sobre Tailwind CSS */
+/* ==========================================================================
+   SaludCerca — Estilos Editorial Minimalistas & Micro-animaciones
+   ========================================================================== */
 
 :root {
-  --canvas-bg: #f6f8f7;
+  --brand-primary: #0f766e;
+  --brand-primary-light: #0d9488;
+  --brand-primary-dark: #115e59;
+  --brand-soft: #eef6f4;
+  --canvas-bg: #f6f9f8;
 }
 
+/* ---------- Scrollbar personalizada en color primario ---------- */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-primary) var(--brand-soft);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--brand-soft);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--brand-primary-light), var(--brand-primary));
+  border-radius: 9999px;
+  border: 2px solid var(--brand-soft);
+  transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--brand-primary), var(--brand-primary-dark));
+}
+
+*::-webkit-scrollbar-corner {
+  background: var(--brand-soft);
+}
+
+/* Scrollbar aún más sutil para contenedores internos */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 118, 110, 0.55) transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 118, 110, 0.45);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-primary);
+}
+
+/* ---------- Fondo y superficies glass ---------- */
 .bg-canvas {
   background-color: var(--canvas-bg);
   background-image:
-    radial-gradient(at 10% 0%, rgba(20, 184, 166, 0.09) 0px, transparent 48%),
-    radial-gradient(at 90% 10%, rgba(16, 185, 129, 0.08) 0px, transparent 45%),
-    radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.05) 0px, transparent 50%);
+    radial-gradient(at 12% 0%, rgba(13, 148, 136, 0.085) 0px, transparent 48%),
+    radial-gradient(at 88% 6%, rgba(16, 185, 129, 0.075) 0px, transparent 46%),
+    radial-gradient(at 50% 100%, rgba(15, 118, 110, 0.045) 0px, transparent 55%);
   background-attachment: fixed;
 }
 
 .glass-nav {
-  background-color: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
-/* Tarjetas interactivas */
+/* Textura minimalista de puntos para el banner y hero */
+.hero-mesh-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.subtle-dot-pattern {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ---------- Botón primario con brillo sutil ---------- */
+.btn-pro {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              filter 0.2s ease;
+}
+
+.btn-pro::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-pro:hover::after {
+  left: 145%;
+}
+
+.btn-pro:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -8px rgba(15, 118, 110, 0.42);
+}
+
+.btn-pro:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ---------- Tarjetas y KPIs con micro-interacciones ---------- */
 .operativo-card {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.2s ease;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: cardReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease;
 }
 
 .operativo-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.12);
-  border-color: rgba(13, 148, 136, 0.35);
+  transform: translateY(-4px);
+  box-shadow: 0 22px 42px -18px rgba(15, 23, 42, 0.14),
+              0 0 0 1px rgba(13, 148, 136, 0.18);
+  border-color: rgba(13, 148, 136, 0.38);
 }
 
-/* Animación shimmer para skeletons */
+.kpi-glass {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.22s ease,
+              border-color 0.22s ease;
+}
+
+.kpi-glass:hover {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.feature-tile {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              border-color 0.22s ease;
+}
+
+.feature-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(13, 148, 136, 0.32);
+  box-shadow: 0 16px 30px -14px rgba(15, 118, 110, 0.16);
+}
+
+/* ---------- Animaciones suaves ---------- */
+.view-enter {
+  animation: viewFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.float-orb-slow {
+  animation: floatSlow 11s ease-in-out infinite;
+}
+
+.float-orb-reverse {
+  animation: floatSlowReverse 14s ease-in-out infinite;
+}
+
+.spin-once {
+  animation: spin360 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.health-ping {
+  position: relative;
+}
+
+.health-ping::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: softPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Skeleton shimmer */
 .skeleton-card {
   position: relative;
   overflow: hidden;
@@ -46,29 +217,83 @@
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(241, 245, 249, 0.9) 50%,
+    rgba(238, 246, 244, 0.95) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  animation: shimmer 1.5s infinite;
+  animation: shimmer 1.4s infinite;
 }
 
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* Animaciones de modales y toasts */
+/* Modales y toasts */
 .modal-fade {
-  animation: fadeIn 0.16s ease-out;
+  animation: fadeIn 0.18s ease-out;
 }
 
 .modal-panel {
-  animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast-enter {
-  animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: slideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-10px, 12px, 0) scale(1.06);
+  }
+}
+
+@keyframes floatSlowReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -10px, 0) scale(1.05);
+  }
+}
+
+@keyframes softPing {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.45;
+  }
+  75%, 100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes spin360 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
 }
 
 @keyframes fadeIn {
@@ -79,7 +304,7 @@
 @keyframes popIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(12px) scale(0.975);
   }
   to {
     opacity: 1;
@@ -90,7 +315,7 @@
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -106,3 +331,15 @@
   overflow: hidden;
 }
 
+/* Accesibilidad: respeta preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .operativo-card {
+    opacity: 1;
+    transform: none;
+  }
+}
