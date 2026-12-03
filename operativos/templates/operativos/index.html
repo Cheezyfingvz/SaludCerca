@@ -260,54 +260,54 @@
     <!-- ==================== PANEL PRINCIPAL AUTENTICADO ==================== -->
     <section id="view-dashboard" class="hidden space-y-6 view-enter">
       <!-- Banner superior + Métricas -->
-      <div class="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-emerald-800 text-white p-6 sm:p-8 shadow-xl shadow-brand-900/15 relative overflow-hidden">
-        <div class="absolute inset-0 hero-mesh-grid opacity-50 pointer-events-none"></div>
-        <div class="float-orb-slow absolute -right-16 -top-16 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none"></div>
-        <div class="float-orb-reverse absolute -left-10 -bottom-20 w-60 h-60 rounded-full bg-teal-300/15 blur-3xl pointer-events-none"></div>
+      <div class="dashboard-hero rounded-[28px] text-white p-6 sm:p-8 shadow-xl shadow-brand-900/15 relative overflow-hidden border border-white/10">
+        <div class="absolute inset-0 hero-mesh-grid opacity-40 pointer-events-none"></div>
+        <div class="float-orb-slow absolute -right-16 -top-20 w-80 h-80 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none"></div>
+        <div class="float-orb-reverse absolute -left-14 -bottom-24 w-64 h-64 rounded-full bg-teal-300/15 blur-3xl pointer-events-none"></div>
 
         <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div class="space-y-2">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-[11px] font-semibold tracking-wide text-emerald-100">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-[11px] font-semibold tracking-wide text-emerald-100">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-300"></i>
               <span>Panel Comunitario · SaludCerca Chile</span>
             </div>
-            <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
               Hola, <span id="hero-username" class="text-emerald-200">@usuario</span>
             </h1>
-            <p class="text-sm text-brand-100/90 max-w-xl leading-relaxed">
+            <p class="text-sm text-teal-50/85 max-w-xl leading-relaxed">
               Explora operativos preventivos y bancos de insumos publicados por la comunidad o registra uno nuevo con geolocalización y centros de respaldo.
             </p>
           </div>
 
           <!-- 3 KPIs -->
-          <div class="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
-            <div class="kpi-glass px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+          <div class="grid grid-cols-3 gap-3 sm:gap-3.5 shrink-0">
+            <div class="kpi-glass px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 min-w-[96px]">
               <div class="flex items-center justify-between gap-2 text-emerald-200">
-                <p class="text-[11px] font-medium">Total activos</p>
+                <p class="text-[11px] font-medium">Total</p>
                 <i data-lucide="activity" class="w-3.5 h-3.5 opacity-80 hidden sm:block"></i>
               </div>
-              <p id="stat-total" class="font-display text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">0</p>
+              <p id="stat-total" class="font-display text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight tabular-nums">0</p>
             </div>
-            <div class="kpi-glass px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+            <div class="kpi-glass px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 min-w-[96px]">
               <div class="flex items-center justify-between gap-2 text-emerald-200">
                 <p class="text-[11px] font-medium">Preventivos</p>
                 <i data-lucide="stethoscope" class="w-3.5 h-3.5 opacity-80 hidden sm:block"></i>
               </div>
-              <p id="stat-preventivos" class="font-display text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">0</p>
+              <p id="stat-preventivos" class="font-display text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight tabular-nums">0</p>
             </div>
-            <div class="kpi-glass px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+            <div class="kpi-glass px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 min-w-[96px]">
               <div class="flex items-center justify-between gap-2 text-amber-200">
                 <p class="text-[11px] font-medium">Bancos</p>
                 <i data-lucide="package-heart" class="w-3.5 h-3.5 opacity-80 hidden sm:block"></i>
               </div>
-              <p id="stat-bancos" class="font-display text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">0</p>
+              <p id="stat-bancos" class="font-display text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight tabular-nums">0</p>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Barra de Filtros y Búsqueda -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-soft p-4 space-y-4">
+      <div class="bg-white/90 backdrop-blur-md rounded-[22px] border border-slate-200/80 shadow-soft p-4 sm:p-5 space-y-4">
         <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <!-- Buscador por comuna -->
           <div class="relative flex-1 max-w-md">

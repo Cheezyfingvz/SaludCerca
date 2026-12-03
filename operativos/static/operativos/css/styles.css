@@ -81,9 +81,22 @@ html {
 }
 
 /* Textura minimalista de puntos para el banner y hero */
+.dashboard-hero {
+  background: linear-gradient(135deg, #094540 0%, #0f766e 52%, #0d9488 100%);
+}
+
 .hero-mesh-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
   background-size: 22px 22px;
+}
+
+.card-accent-line {
+  opacity: 0.78;
+  transition: opacity 0.22s ease;
+}
+
+.operativo-card:hover .card-accent-line {
+  opacity: 1;
 }
 
 .subtle-dot-pattern {
