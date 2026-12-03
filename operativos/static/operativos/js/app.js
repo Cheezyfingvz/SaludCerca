@@ -8,6 +8,26 @@
 
   const AUTH_STORAGE_KEY = 'saludcerca_auth_v1';
 
+  /* Coordenadas referenciales de comunas chilenas para respaldo visual en Leaflet sin API Key */
+  const COMUNA_COORDS = {
+    cerrillos: [-33.4975, -70.7136],
+    maipu: [-33.5106, -70.7573],
+    santiago: [-33.4489, -70.6693],
+    providencia: [-33.4314, -70.6093],
+    'puente alto': [-33.6117, -70.5758],
+    'las condes': [-33.4167, -70.5833],
+    nunoa: [-33.4569, -70.6036],
+    'la florida': [-33.5228, -70.5985],
+    'estacion central': [-33.4619, -70.7031],
+    'san bernardo': [-33.5922, -70.6996],
+    pudahuel: [-33.4417, -70.7503],
+    recoleta: [-33.4063, -70.6403],
+    independencia: [-33.4158, -70.6656],
+    valparaiso: [-33.0472, -71.6127],
+    'vina del mar': [-33.0153, -71.5500],
+    concepcion: [-36.8201, -73.0444],
+  };
+
   const state = {
     auth: loadAuth(),
     operativos: [],
@@ -19,6 +39,12 @@
       comuna: '',
       tipo: '',
     },
+    viewMode: 'cards',      // 'cards' | 'map'
+    mapEngine: 'gmaps',     // 'gmaps' | 'leaflet'
+    selectedMapId: null,
+    leafletMap: null,
+    leafletLayer: null,
+    leafletMarkers: new Map(),
     editingOperativo: null,
     deletingOperativo: null,
     searchDebounce: null,
@@ -99,6 +125,55 @@
     if (!Number.isFinite(m)) return '';
     if (m >= 1000) return `${(m / 1000).toFixed(1)} km`;
     return `${Math.round(m)} m`;
+  }
+
+  function normalizeText(value) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function hasExactCoords(op) {
+    return (
+      op &&
+      op.latitud !== null &&
+      op.latitud !== undefined &&
+      op.longitud !== null &&
+      op.longitud !== undefined &&
+      Number.isFinite(Number(op.latitud)) &&
+      Number.isFinite(Number(op.longitud))
+    );
+  }
+
+  function getVisualCoords(op) {
+    if (hasExactCoords(op)) {
+      return { lat: Number(op.latitud), lng: Number(op.longitud), exact: true };
+    }
+    const key = normalizeText(op?.comuna);
+    const fallback = COMUNA_COORDS[key] || [-33.4489, -70.6693];
+    // Desplazamiento mínimo determinístico por ID para no superponer pines en la misma comuna
+    const jitter = ((Number(op?.id || 1) % 7) - 3) * 0.0022;
+    return { lat: fallback[0] + jitter, lng: fallback[1] + jitter, exact: false };
+  }
+
+  function getGoogleMapsQuery(op) {
+    if (hasExactCoords(op)) {
+      return `${op.latitud},${op.longitud}`;
+    }
+    const addr = op.direccion_formateada || `${op.direccion}, ${op.comuna}, Chile`;
+    return addr;
+  }
+
+  function getGoogleMapsEmbedUrl(op) {
+    const q = encodeURIComponent(getGoogleMapsQuery(op));
+    return `https://maps.google.com/maps?q=${q}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+  }
+
+  function getGoogleMapsExternalUrl(op) {
+    const q = encodeURIComponent(getGoogleMapsQuery(op));
+    return `https://www.google.com/maps/search/?api=1&query=${q}`;
   }
 
   function extractDrfErrors(payload) {
@@ -401,7 +476,12 @@
       state.prevUrl = data.previous || null;
 
       updateStats();
+      if (state.operativos.length && !state.operativos.some((op) => op.id === state.selectedMapId)) {
+        state.selectedMapId = state.operativos[0].id;
+      }
       renderOperativosGrid();
+      renderMapView();
+      syncViewModeUi();
       renderPagination();
     } catch (err) {
       showToast(err.message || 'No se pudieron cargar los operativos.', 'error');
@@ -424,13 +504,17 @@
     const centros = Array.isArray(info.centros) ? info.centros : [];
     const mensaje = info.mensaje || 'Sin información de centros cercanos.';
 
-    const hasCoords = op.latitud !== null && op.latitud !== undefined && op.longitud !== null && op.longitud !== undefined;
-    const mapsLink = hasCoords
-      ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(`${op.latitud},${op.longitud}`)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:text-brand-900">
-           <span>Ver mapa</span>
-           <i data-lucide="external-link" class="w-3 h-3"></i>
-         </a>`
-      : '';
+    const mapsLink = `<a href="${getGoogleMapsExternalUrl(op)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:text-brand-900">
+         <span>Google Maps</span>
+         <i data-lucide="external-link" class="w-3 h-3"></i>
+       </a>`;
+
+    const mapActionButton = `
+      <button type="button" data-action="map" data-id="${op.id}" class="mt-2.5 w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-white hover:bg-brand-50 border border-brand-200/80 shadow-sm transition">
+        <i data-lucide="map-pinned" class="w-3.5 h-3.5 text-brand-600"></i>
+        <span>Ver ubicación en el mapa</span>
+      </button>
+    `;
 
     if (centros.length === 0) {
       return `
@@ -443,6 +527,7 @@
             ${mapsLink}
           </div>
           <p class="text-[11px] text-slate-500 leading-relaxed">${escapeHtml(mensaje)}</p>
+          ${mapActionButton}
         </div>
       `;
     }
@@ -469,6 +554,7 @@
           ${mapsLink}
         </div>
         <ul class="space-y-1.5">${itemsHtml}</ul>
+        ${mapActionButton}
       </div>
     `;
   }
@@ -600,6 +686,239 @@
       `Página ${state.page} de ${totalPages}`;
     document.getElementById('btn-prev-page').disabled = !state.prevUrl;
     document.getElementById('btn-next-page').disabled = !state.nextUrl;
+  }
+
+  /* -------------------- Vista Mapa (Google Maps + Leaflet Multi-Pin) -------------------- */
+
+  function syncViewModeUi() {
+    const grid = document.getElementById('operativos-grid');
+    const mapView = document.getElementById('operativos-map-view');
+    const hasItems = state.operativos.length > 0;
+
+    document.querySelectorAll('.view-mode-btn').forEach((btn) => {
+      const mode = btn.getAttribute('data-view-mode');
+      const active = mode === state.viewMode;
+      btn.className = active
+        ? 'view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm'
+        : 'view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+    });
+
+    if (!hasItems) {
+      grid.classList.add('hidden');
+      mapView.classList.add('hidden');
+      return;
+    }
+
+    const showMap = state.viewMode === 'map';
+    grid.classList.toggle('hidden', showMap);
+    mapView.classList.toggle('hidden', !showMap);
+
+    if (showMap) {
+      syncMapEngineUi();
+      if (state.mapEngine === 'leaflet' && state.leafletMap) {
+        setTimeout(() => state.leafletMap.invalidateSize(), 120);
+      }
+    }
+  }
+
+  function syncMapEngineUi() {
+    const gmapsBox = document.getElementById('map-gmaps-container');
+    const leafletBox = document.getElementById('map-leaflet-container');
+    const isGmaps = state.mapEngine === 'gmaps';
+
+    document.querySelectorAll('.map-engine-btn').forEach((btn) => {
+      const engine = btn.getAttribute('data-map-engine');
+      const active = engine === state.mapEngine;
+      btn.className = active
+        ? 'map-engine-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm'
+        : 'map-engine-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+    });
+
+    gmapsBox.classList.toggle('hidden', !isGmaps);
+    leafletBox.classList.toggle('hidden', isGmaps);
+
+    if (!isGmaps) {
+      renderLeafletMarkers();
+      setTimeout(() => {
+        if (state.leafletMap) {
+          state.leafletMap.invalidateSize();
+          focusLeafletMarker(state.selectedMapId);
+        }
+      }, 120);
+    }
+  }
+
+  function setViewMode(mode, focusOperativoId = null, preferredEngine = null) {
+    state.viewMode = mode;
+    if (preferredEngine) {
+      state.mapEngine = preferredEngine;
+    }
+    if (focusOperativoId !== null) {
+      state.selectedMapId = focusOperativoId;
+    } else if (!state.selectedMapId && state.operativos.length) {
+      state.selectedMapId = state.operativos[0].id;
+    }
+
+    renderMapView();
+    syncViewModeUi();
+
+    if (mode === 'map') {
+      document.getElementById('operativos-map-view').scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+    }
+  }
+
+  function renderMapView() {
+    const sidebar = document.getElementById('map-sidebar-list');
+    const selectedBar = document.getElementById('map-selected-bar');
+    const iframe = document.getElementById('map-gmaps-iframe');
+
+    if (!state.operativos.length) {
+      sidebar.innerHTML = '';
+      selectedBar.innerHTML = '';
+      return;
+    }
+
+    const selected =
+      state.operativos.find((item) => item.id === state.selectedMapId) || state.operativos[0];
+    state.selectedMapId = selected.id;
+
+    sidebar.innerHTML = state.operativos
+      .map((op) => {
+        const isSelected = op.id === selected.id;
+        const isPreventivo = op.tipo === 'Operativo Preventivo';
+        const dotColor = isPreventivo ? 'bg-emerald-500' : 'bg-amber-500';
+        const activeClasses = isSelected
+          ? 'bg-white border-brand-500 ring-2 ring-brand-500/15 shadow-sm'
+          : 'bg-white/70 border-slate-200/80 hover:bg-white hover:border-brand-300';
+
+        return `
+          <button type="button" data-map-select="${op.id}" class="w-full text-left p-3 rounded-2xl border transition ${activeClasses}">
+            <div class="flex items-start gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0 mt-1.5"></span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="font-display font-bold text-xs text-slate-900 truncate">${escapeHtml(op.titulo)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(op.comuna)} · ${escapeHtml(op.direccion)}</p>
+                <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                  <span>${escapeHtml(op.tipo)}</span>
+                  <span>${hasExactCoords(op) ? 'GPS exacto' : 'Dirección'}</span>
+                </div>
+              </div>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+
+    const direccionTexto = selected.direccion_formateada || `${selected.direccion}, ${selected.comuna}`;
+    selectedBar.innerHTML = `
+      <div class="min-w-0">
+        <p class="font-display font-bold text-sm text-slate-900 truncate">${escapeHtml(selected.titulo)}</p>
+        <p class="text-xs text-slate-500 truncate">${escapeHtml(direccionTexto)}</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-map-open-detail" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 transition">
+          Ver detalle
+        </button>
+        <a href="${getGoogleMapsExternalUrl(selected)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-brand-700 to-emerald-600 hover:from-brand-800 hover:to-emerald-700 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>Abrir en Google Maps</span>
+        </a>
+      </div>
+    `;
+
+    const detailBtn = document.getElementById('btn-map-open-detail');
+    if (detailBtn) {
+      detailBtn.addEventListener('click', () => openDetailModal(selected));
+    }
+
+    const embedUrl = getGoogleMapsEmbedUrl(selected);
+    if (iframe.getAttribute('src') !== embedUrl) {
+      iframe.setAttribute('src', embedUrl);
+    }
+
+    if (state.viewMode === 'map' && state.mapEngine === 'leaflet') {
+      renderLeafletMarkers();
+      focusLeafletMarker(selected.id);
+    }
+
+    refreshIcons();
+  }
+
+  function ensureLeafletMap() {
+    if (state.leafletMap || typeof window.L === 'undefined') return state.leafletMap;
+    const container = document.getElementById('leaflet-map');
+    if (!container) return null;
+
+    state.leafletMap = window.L.map(container, { zoomControl: true }).setView([-33.4489, -70.6693], 11);
+    window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 19,
+    }).addTo(state.leafletMap);
+    state.leafletLayer = window.L.layerGroup().addTo(state.leafletMap);
+    return state.leafletMap;
+  }
+
+  function renderLeafletMarkers() {
+    const map = ensureLeafletMap();
+    if (!map || !state.leafletLayer) return;
+
+    state.leafletLayer.clearLayers();
+    state.leafletMarkers.clear();
+
+    const bounds = [];
+
+    state.operativos.forEach((op) => {
+      const coords = getVisualCoords(op);
+      const isPreventivo = op.tipo === 'Operativo Preventivo';
+      const icon = window.L.divIcon({
+        className: 'custom-map-pin',
+        html: `<div class="pin-dot ${isPreventivo ? 'pin-preventivo' : 'pin-banco'}"><div class="pin-dot-inner"></div></div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 28],
+        popupAnchor: [0, -28],
+      });
+
+      const marker = window.L.marker([coords.lat, coords.lng], { icon });
+      const popupHtml = `
+        <div class="space-y-1.5 min-w-[200px]">
+          <p class="text-[11px] font-bold uppercase tracking-wide ${isPreventivo ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(op.tipo)}</p>
+          <p class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(op.titulo)}</p>
+          <p class="text-xs text-slate-600">${escapeHtml(op.direccion)}, ${escapeHtml(op.comuna)}</p>
+          ${
+            coords.exact
+              ? ''
+              : '<p class="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">Ubicación referencial por comuna</p>'
+          }
+          <div class="pt-1 flex items-center gap-2">
+            <a href="${getGoogleMapsExternalUrl(op)}" target="_blank" rel="noopener" class="text-xs font-semibold text-teal-700 underline">Abrir en Google Maps</a>
+          </div>
+        </div>
+      `;
+      marker.bindPopup(popupHtml);
+      marker.on('click', () => {
+        state.selectedMapId = op.id;
+        renderMapView();
+      });
+      marker.addTo(state.leafletLayer);
+      state.leafletMarkers.set(op.id, { marker, coords });
+      bounds.push([coords.lat, coords.lng]);
+    });
+
+    if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
+    } else if (bounds.length === 1) {
+      map.setView(bounds[0], 14);
+    }
+  }
+
+  function focusLeafletMarker(id) {
+    if (!state.leafletMap || !state.leafletMarkers.has(id)) return;
+    const { marker, coords } = state.leafletMarkers.get(id);
+    state.leafletMap.setView([coords.lat, coords.lng], 14, { animate: true });
+    marker.openPopup();
   }
 
   /* -------------------- Modales: Crear / Editar / Detalle / Eliminar -------------------- */
@@ -814,14 +1133,33 @@
           </div>
           ${
             hasCoords
-              ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(`${op.latitud},${op.longitud}`)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-brand-200 text-xs font-semibold text-brand-700 hover:bg-brand-50 transition">
+              ? `<a href="${getGoogleMapsExternalUrl(op)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-brand-200 text-xs font-semibold text-brand-700 hover:bg-brand-50 transition">
                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                    ${escapeHtml(op.latitud)}, ${escapeHtml(op.longitud)}
                  </a>`
-              : `<span class="text-[11px] font-medium text-slate-500">Sin coordenadas</span>`
+              : `<a href="${getGoogleMapsExternalUrl(op)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-brand-200 text-xs font-semibold text-brand-700 hover:bg-brand-50 transition">
+                   <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                   Abrir en Google Maps
+                 </a>`
           }
         </div>
         ${centrosHtml}
+        <div class="pt-1 space-y-2.5">
+          <button type="button" id="detail-toggle-map" class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-white hover:bg-brand-50 border border-brand-200/80 shadow-sm transition">
+            <i data-lucide="map-pinned" class="w-4 h-4 text-brand-600"></i>
+            <span id="detail-toggle-map-label">Ver mapa visual aquí (Google Maps)</span>
+          </button>
+          <div id="detail-map-embed-wrap" class="hidden rounded-2xl overflow-hidden border border-brand-200/80 h-60 bg-slate-100">
+            <iframe
+              id="detail-map-iframe"
+              title="Mapa de ubicación del operativo"
+              class="w-full h-full border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </div>
       </div>
 
       <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
@@ -850,6 +1188,26 @@
       btnDel.addEventListener('click', () => {
         closeModal('modal-detail-backdrop');
         openDeleteModal(op);
+      });
+    }
+
+    const btnToggleDetailMap = document.getElementById('detail-toggle-map');
+    if (btnToggleDetailMap) {
+      btnToggleDetailMap.addEventListener('click', () => {
+        const wrap = document.getElementById('detail-map-embed-wrap');
+        const iframe = document.getElementById('detail-map-iframe');
+        const label = document.getElementById('detail-toggle-map-label');
+        const isHidden = wrap.classList.contains('hidden');
+        if (isHidden) {
+          if (!iframe.getAttribute('src')) {
+            iframe.setAttribute('src', getGoogleMapsEmbedUrl(op));
+          }
+          wrap.classList.remove('hidden');
+          label.textContent = 'Ocultar mapa visual';
+        } else {
+          wrap.classList.add('hidden');
+          label.textContent = 'Ver mapa visual aquí (Google Maps)';
+        }
       });
     }
 
@@ -1000,6 +1358,33 @@
 
     document.getElementById('btn-refresh').addEventListener('click', () => loadOperativos());
 
+    // Cambio de vista Tarjetas <-> Mapa
+    document.querySelectorAll('.view-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setViewMode(btn.getAttribute('data-view-mode'));
+      });
+    });
+
+    document.getElementById('btn-back-to-cards').addEventListener('click', () => {
+      setViewMode('cards');
+    });
+
+    // Sub-selector Google Maps <-> Todos los pines (Leaflet)
+    document.querySelectorAll('.map-engine-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mapEngine = btn.getAttribute('data-map-engine');
+        syncMapEngineUi();
+      });
+    });
+
+    // Selección desde la lista lateral del mapa
+    document.getElementById('map-sidebar-list').addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-map-select]');
+      if (!btn) return;
+      state.selectedMapId = Number(btn.getAttribute('data-map-select'));
+      renderMapView();
+    });
+
     // Paginación
     document.getElementById('btn-prev-page').addEventListener('click', () => {
       if (state.page > 1) {
@@ -1024,6 +1409,7 @@
       if (!op) return;
 
       if (action === 'detail') openDetailModal(op);
+      if (action === 'map') setViewMode('map', op.id, 'gmaps');
       if (action === 'edit') openEditModal(op);
       if (action === 'delete') openDeleteModal(op);
     });
